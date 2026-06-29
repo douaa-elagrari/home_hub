@@ -15,8 +15,7 @@ class Pageone extends StatelessWidget {
           title: 'Find Trusted Professionals',
           description:
               'Connect with trusted builders, electricians,\n plumbers, and cleaners — anytime,\n anywhere.',
-          imagePath: 'assets/images/page1.png',
-
+          imagePath: 'assets/imges/page1.png',
           circleone: true,
           circletwo: false,
           circlethree: false,

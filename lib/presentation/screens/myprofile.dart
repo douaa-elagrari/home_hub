@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:homehub/logic/cubit/myprofile_cubit.dart';
+import 'package:homehub/presentation/screens/editprofile.dart';
 import '../../utils/utils.dart';
 
 class Myprofile extends StatelessWidget {
@@ -44,10 +45,15 @@ class Myprofile extends StatelessWidget {
             void handleAction(int index) {
               switch (index) {
                 case 0:
+                  Navigator.push(
+                    context,
+                    MaterialPageRoute(builder: (context) => Editprofilepage()),
+                  );
                   break;
                 case 1:
                   break;
                 case 2:
+                  Navigator.pushNamed(context, '/welcome');
                   break;
                 case 3:
                   Navigator.pushNamed(context, '/welcome');
@@ -83,7 +89,7 @@ class Myprofile extends StatelessWidget {
                     ),
                     const SizedBox(height: 5),
                     const Text(
-                      'Account Type',
+                      'Normal user',
                       style: TextStyle(fontSize: 14, color: Colors.grey),
                     ),
                     const SizedBox(height: 35),

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:homehub/data/repositories/agency_repo.dart';
 import '../../utils/utils.dart';
 
 class HomeScreen extends StatefulWidget {
@@ -14,38 +15,72 @@ class _HomeScreenState extends State<HomeScreen> {
   String selectedCategory = "Services";
   String? selectedSubcategory;
   List<dynamic> filteredList = [];
+  List<Agency> agenciesList = [];
+
+  // Map to translate localized category names to internal ones
+  final Map<String, String> _categoryTranslations = {
+    'Services': 'Services',
+    'خدمات': 'Services',
+    'Services': 'Services',
+    'Products': 'Products',
+    'Produits': 'Products',
+    'منتجات': 'Products',
+    'Agencies': 'Agencies',
+    'Agences': 'Agencies',
+    'وكالات': 'Agencies',
+  };
 
   @override
   void initState() {
     super.initState();
-    _setCategory(selectedCategory); // initialize filtered list
+    _setCategory(selectedCategory);
+    loadAgenciesFromDB();
+
+    // Add search listener for live filtering
+    _searchController.addListener(() {
+      if (_searchController.text.isNotEmpty) {
+        _filterSearch(_searchController.text);
+      } else {
+        // If search is cleared, show all items for current category
+        _setCategory(selectedCategory);
+      }
+    });
+  }
+
+  Future<void> loadAgenciesFromDB() async {
+    agenciesList = await AgencyDBRepo().getAllAgencies();
+    if (selectedCategory == "Agencies") {
+      filteredList = agenciesList;
+    }
+    setState(() {});
   }
 
   void _filterSearch(String query) {
-    query = query.toLowerCase();
+    final q = query.toLowerCase();
+
     setState(() {
       if (selectedCategory == "Services") {
         filteredList = services
             .where(
               (s) =>
-                  s.title.toLowerCase().contains(query) ||
-                  s.name.toLowerCase().contains(query),
+                  s.title.toLowerCase().contains(q) ||
+                  s.name.toLowerCase().contains(q),
             )
             .toList();
       } else if (selectedCategory == "Products") {
         filteredList = products
             .where(
               (p) =>
-                  p.name.toLowerCase().contains(query) ||
-                  p.price.toLowerCase().contains(query),
+                  p.name.toLowerCase().contains(q) ||
+                  p.price.toLowerCase().contains(q),
             )
             .toList();
       } else {
-        filteredList = agencies
+        filteredList = agenciesList
             .where(
               (a) =>
-                  a.title.toLowerCase().contains(query) ||
-                  a.location.toLowerCase().contains(query),
+                  a.title.toLowerCase().contains(q) ||
+                  a.location.toLowerCase().contains(q),
             )
             .toList();
       }
@@ -53,18 +88,32 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   void _setCategory(String categoryText) {
+    // Convert the category text to internal representation
+    String internalCategory = _categoryTranslations[categoryText] ?? "Services";
+
     setState(() {
-      selectedCategory = categoryText;
+      selectedCategory = internalCategory;
       selectedSubcategory = null;
 
-      if (categoryText == "Services") {
+      if (internalCategory == "Services") {
         filteredList = services;
-      } else if (categoryText == "Products") {
+      } else if (internalCategory == "Products") {
         filteredList = products;
       } else {
-        filteredList = agencies;
+        filteredList = agenciesList;
       }
     });
+
+    // If there's search text, filter immediately
+    if (_searchController.text.isNotEmpty) {
+      _filterSearch(_searchController.text);
+    }
+  }
+
+  // Helper to check if a button should be selected
+  bool _isCategorySelected(String buttonText) {
+    String internalCategory = _categoryTranslations[buttonText] ?? "Services";
+    return internalCategory == selectedCategory;
   }
 
   void _onNavBarTap(int index) {
@@ -101,6 +150,8 @@ class _HomeScreenState extends State<HomeScreen> {
             onSearch: _filterSearch,
           ),
           const SizedBox(height: 20),
+
+          // Category buttons with proper selection logic
           Row(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
@@ -112,29 +163,38 @@ class _HomeScreenState extends State<HomeScreen> {
             ],
           ),
           const SizedBox(height: 20),
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 16),
-            child: selectedCategory == "Products"
-                ? _buildProductGrid()
-                : selectedCategory == "Services"
-                ? Column(
-                    children: filteredList
-                        .map((p) => JobCard(professional: p))
-                        .toList(),
-                  )
-                : Column(
-                    children: filteredList
-                        .map((a) => AgencyCard(agency: a))
-                        .toList(),
-                  ),
-          ),
-          const SizedBox(height: 20),
+
+          // Content display
+          _buildContent(),
         ],
       ),
     );
   }
 
+  Widget _buildContent() {
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 16),
+      child: selectedCategory == "Products"
+          ? _buildProductGrid()
+          : Column(
+              children: filteredList.map((item) {
+                if (selectedCategory == "Services") {
+                  return JobCard(professional: item);
+                } else {
+                  return AgencyCard(agency: item);
+                }
+              }).toList(),
+            ),
+    );
+  }
+
   Widget _buildProductGrid() {
+    if (filteredList.isEmpty) {
+      return const Center(
+        child: Text('No products found', style: TextStyle(fontSize: 16)),
+      );
+    }
+
     return GridView.builder(
       shrinkWrap: true,
       physics: const NeverScrollableScrollPhysics(),
@@ -150,7 +210,8 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   Widget _categoryBtn(String text) {
-    bool selected = selectedCategory == text;
+    bool selected = _isCategorySelected(text);
+
     return OutlinedButton(
       onPressed: () => _setCategory(text),
       style: OutlinedButton.styleFrom(
@@ -158,15 +219,17 @@ class _HomeScreenState extends State<HomeScreen> {
           color: selected ? const Color(0xFF004E98) : Colors.grey,
           width: 2,
         ),
-        backgroundColor: const Color(0xFFE2E2E2),
+        backgroundColor: selected
+            ? const Color(0xFF004E98).withOpacity(0.1)
+            : const Color(0xFFE2E2E2),
         padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 10),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
       ),
       child: Text(
         text,
-        style: const TextStyle(
+        style: TextStyle(
           fontWeight: FontWeight.w600,
-          color: Colors.black,
+          color: selected ? const Color(0xFF004E98) : Colors.black,
         ),
       ),
     );

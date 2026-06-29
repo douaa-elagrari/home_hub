@@ -1,5 +1,11 @@
 import 'dart:io';
 
+import 'package:homehub/data/repositories/documentation_repo.dart';
+import 'package:homehub/logic/cubit/documentation_cubit.dart';
+import 'package:homehub/logic/cubit/myprofile_cubit.dart';
+import 'package:homehub/logic/cubit/project_cubit.dart';
+import 'package:homehub/logic/cubit/service_cubit.dart';
+
 import '../../utils/utils.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'l10n/app_localizations_ar.dart';
@@ -29,7 +35,15 @@ class MyApp extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return MultiBlocProvider(
-      providers: [BlocProvider(create: (_) => SigninCubit())],
+      providers: [
+        BlocProvider(create: (_) => SigninCubit()),
+        BlocProvider(create: (_) => MyProfileCubit()..loadUsername()),
+        BlocProvider(create: (_) => ServiceCubit()),
+        BlocProvider(create: (_) => ProjectCubit()),
+        BlocProvider(
+          create: (_) => DocumentationCubit(DocumentationRepository()),
+        ),
+      ],
       child: MaterialApp(
         debugShowCheckedModeBanner: false,
         title: 'HomeHub',

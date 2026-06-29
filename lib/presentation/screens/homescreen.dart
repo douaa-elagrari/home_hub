@@ -1,3 +1,10 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:homehub/data/repositories/offer_repo.dart';
+import 'package:homehub/logic/cubit/offer_cubit.dart';
+import 'package:homehub/presentation/screens/chatbot.dart';
+import 'package:homehub/presentation/widgets/job_card.dart';
+
 import '../../utils/utils.dart';
 
 class HomScreen extends StatelessWidget {
@@ -5,7 +12,6 @@ class HomScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    // get the localized strings
     final loc = AppLocalizations.of(context)!;
 
     final List<Professional> professionals = [
@@ -41,11 +47,32 @@ class HomScreen extends StatelessWidget {
 
     return Scaffold(
       backgroundColor: Colors.white,
+
+      // ---------------------------
+      // FLOATING CHATBOT BUTTON
+      // ---------------------------
+      floatingActionButton: FloatingActionButton(
+        backgroundColor: const Color(0xFF004E98),
+        elevation: 4,
+        splashColor: Colors.white,
+        child: const Icon(
+          Icons.chat_bubble_outline,
+          color: Colors.white,
+          size: 28,
+        ),
+        onPressed: () {
+          Navigator.push(
+            context,
+            MaterialPageRoute(builder: (context) => const HubiChatApp()),
+          );
+        },
+      ),
+
       body: Column(
         children: [
           Container(
             padding: const EdgeInsets.only(top: 60, left: 16, right: 16),
-            child: HeaderTopRow(), // translated username
+            child: HeaderTopRow(),
           ),
           Expanded(
             child: SingleChildScrollView(
@@ -58,11 +85,18 @@ class HomScreen extends StatelessWidget {
                 children: [
                   const FeaturedPropertyCard(),
                   const SizedBox(height: 24),
-                  const TodayOffersSection(),
+
+                  // Wrap TodayOffersSection with BlocProvider to provide OfferCubit
+                  BlocProvider(
+                    create: (context) =>
+                        OfferCubit(OfferRepository())..loadOffers(),
+                    child: const TodayOffersSection(),
+                  ),
+
                   const SizedBox(height: 24),
 
                   Text(
-                    loc.services, // translated Services
+                    loc.services,
                     style: Theme.of(context).textTheme.titleLarge?.copyWith(
                       fontWeight: FontWeight.bold,
                       color: const Color(0xFF004E98),

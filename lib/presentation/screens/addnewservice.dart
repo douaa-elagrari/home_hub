@@ -2,14 +2,22 @@ import 'package:flutter/material.dart';
 import '../widgets/addnewservicecard.dart';
 import '../widgets/agencyidentification.dart';
 
-class Addnewservicepage extends StatelessWidget {
-  const Addnewservicepage({super.key});
+class AddNewServicePage extends StatelessWidget {
+  const AddNewServicePage({super.key});
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: Colors.white,
-      appBar: AppBar(backgroundColor: Colors.white, elevation: 0),
+      appBar: AppBar(
+        backgroundColor: Colors.white,
+        elevation: 0,
+        centerTitle: true,
+        title: const Text(
+          "Add New Service",
+          style: TextStyle(color: Colors.black),
+        ),
+      ),
       body: SafeArea(
         child: SingleChildScrollView(
           padding: const EdgeInsets.symmetric(vertical: 20),
@@ -17,11 +25,7 @@ class Addnewservicepage extends StatelessWidget {
             child: ConstrainedBox(
               constraints: const BoxConstraints(maxWidth: 500),
               child: Column(
-                children: const [
-                  Agencyidentification(),
-                  SizedBox(height: 20),
-                  addNewservice(),
-                ],
+                children: const [SizedBox(height: 20), AddNewService()],
               ),
             ),
           ),

@@ -1,8 +1,11 @@
-import '../../utils/utils.dart';
-// Make sure to import your HomeScreen
+import 'package:flutter/material.dart';
+import 'package:homehub/data/dummy/add.dart';
 
 class PropertyDetailScreen extends StatefulWidget {
-  const PropertyDetailScreen({Key? key}) : super(key: key);
+  final int propertyIndex; // receives the selected property index
+
+  const PropertyDetailScreen({Key? key, required this.propertyIndex})
+    : super(key: key);
 
   @override
   State<PropertyDetailScreen> createState() => _PropertyDetailScreenState();
@@ -12,17 +15,13 @@ class _PropertyDetailScreenState extends State<PropertyDetailScreen> {
   int _currentPage = 0;
   final PageController _pageController = PageController();
 
-  // List of property images
-  final List<String> images = [
-    "assets/images/building.png",
-    "assets/images/building.png",
-    "assets/images/building.png",
-    "assets/images/building.png",
-    "assets/images/building.png",
-  ];
-
   @override
   Widget build(BuildContext context) {
+    // Fetch the correct property using the passed index
+    final property = DummyData.adds[widget.propertyIndex];
+
+    final List<String> images = List<String>.from(property['photos']);
+
     return Scaffold(
       backgroundColor: Colors.white,
       body: SafeArea(
@@ -30,31 +29,24 @@ class _PropertyDetailScreenState extends State<PropertyDetailScreen> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              // Back Button (always goes to HomeScreen)
+              // Back Button
               Padding(
                 padding: const EdgeInsets.all(16.0),
                 child: IconButton(
                   icon: const Icon(Icons.arrow_back, color: Colors.black),
                   onPressed: () {
-                    Navigator.pushAndRemoveUntil(
-                      context,
-                      MaterialPageRoute(
-                        builder: (context) => const HomScreen(),
-                      ),
-                      (route) => false,
-                    );
+                    Navigator.pop(context);
                   },
                 ),
               ),
+
               // Image Slider
               SizedBox(
                 height: 220,
                 child: PageView.builder(
                   controller: _pageController,
                   onPageChanged: (index) {
-                    setState(() {
-                      _currentPage = index;
-                    });
+                    setState(() => _currentPage = index);
                   },
                   itemCount: images.length,
                   itemBuilder: (context, index) {
@@ -67,7 +59,7 @@ class _PropertyDetailScreenState extends State<PropertyDetailScreen> {
                 ),
               ),
 
-              // Interactive Dots below slider
+              // Dots Indicator
               Padding(
                 padding: const EdgeInsets.symmetric(vertical: 12),
                 child: Row(
@@ -78,15 +70,12 @@ class _PropertyDetailScreenState extends State<PropertyDetailScreen> {
                       onTap: () {
                         _pageController.animateToPage(
                           index,
-                          duration: const Duration(milliseconds: 10),
+                          duration: const Duration(milliseconds: 200),
                           curve: Curves.easeInOut,
                         );
-                        setState(() {
-                          _currentPage = index;
-                        });
                       },
                       child: Container(
-                        margin: const EdgeInsets.symmetric(horizontal: 6),
+                        margin: const EdgeInsets.symmetric(horizontal: 5),
                         width: _currentPage == index ? 12 : 8,
                         height: _currentPage == index ? 12 : 8,
                         decoration: BoxDecoration(
@@ -101,7 +90,7 @@ class _PropertyDetailScreenState extends State<PropertyDetailScreen> {
                 ),
               ),
 
-              // Content Section
+              // Property Details
               Padding(
                 padding: const EdgeInsets.all(20.0),
                 child: Column(
@@ -109,7 +98,7 @@ class _PropertyDetailScreenState extends State<PropertyDetailScreen> {
                   children: [
                     // Price
                     Text(
-                      '11 500 000 DZD',
+                      "${property['price']} DZD",
                       style: const TextStyle(
                         fontSize: 24,
                         fontWeight: FontWeight.bold,
@@ -117,27 +106,26 @@ class _PropertyDetailScreenState extends State<PropertyDetailScreen> {
                       ),
                     ),
                     const SizedBox(height: 8),
+
                     // Description
-                    const Text(
-                      'A brand-new villa (on-plan) in a secure, gated residence, available with semi-finished interiors to allow the buyer to apply their own finishing touches. The residence includes underground garage parking, private garden space, children\'s play area and fitness room. Located close to shops, schools, and transport, this villa is perfect for a family seeking space, comfort and future value. Ready for hand-over soon. Ownership papers in order.',
-                      style: TextStyle(
+                    Text(
+                      property["description"],
+                      style: const TextStyle(
                         fontSize: 16,
                         height: 1.6,
                         color: Colors.black,
                       ),
                     ),
+
                     const SizedBox(height: 16),
-                    // Location
+
+                    // Address
                     Row(
                       children: [
-                        const Icon(
-                          Icons.location_on,
-                          color: Colors.black,
-                          size: 24,
-                        ),
+                        const Icon(Icons.location_on, size: 24),
                         const SizedBox(width: 8),
                         Text(
-                          'mhalma, sidi abdallah, algiers',
+                          property["address"],
                           style: TextStyle(
                             fontSize: 15,
                             color: Colors.grey[800],
@@ -145,14 +133,16 @@ class _PropertyDetailScreenState extends State<PropertyDetailScreen> {
                         ),
                       ],
                     ),
-                    const SizedBox(height: 8),
-                    // Phone
+
+                    const SizedBox(height: 12),
+
+                    // Phone Number
                     Row(
                       children: [
-                        const Icon(Icons.phone, color: Colors.black, size: 24),
+                        const Icon(Icons.phone, size: 24),
                         const SizedBox(width: 8),
                         Text(
-                          '0781477862',
+                          property["phone"],
                           style: TextStyle(
                             fontSize: 15,
                             color: Colors.grey[800],
@@ -168,11 +158,5 @@ class _PropertyDetailScreenState extends State<PropertyDetailScreen> {
         ),
       ),
     );
-  }
-
-  @override
-  void dispose() {
-    _pageController.dispose();
-    super.dispose();
   }
 }

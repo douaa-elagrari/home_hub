@@ -1,4 +1,8 @@
-import '../../utils/utils.dart';
+import 'dart:async';
+import 'package:flutter/material.dart';
+import 'package:homehub/data/dummy/add.dart';
+import 'package:homehub/presentation/screens/adds.dart';
+// <-- Make sure this import is correct
 
 class FeaturedPropertyCard extends StatefulWidget {
   const FeaturedPropertyCard({Key? key}) : super(key: key);
@@ -8,31 +12,48 @@ class FeaturedPropertyCard extends StatefulWidget {
 }
 
 class _FeaturedPropertyCardState extends State<FeaturedPropertyCard> {
-  final List<String> images = [
-    'assets/images/building.png',
-    'assets/images/building.png',
-    'assets/images/building.png',
-  ];
-
   int selectedIndex = 0;
+  Timer? autoSwitchTimer;
+
+  @override
+  void initState() {
+    super.initState();
+
+    // Auto-switch property every 1 minute
+    autoSwitchTimer = Timer.periodic(const Duration(minutes: 1), (_) {
+      setState(() {
+        selectedIndex = (selectedIndex + 1) % DummyData.adds.length;
+      });
+    });
+  }
+
+  @override
+  void dispose() {
+    autoSwitchTimer?.cancel();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
+    final property = DummyData.adds[selectedIndex];
+    final List<String> photos = List<String>.from(property["photos"]);
+
     return Column(
       children: [
-        // Image with overlay content
         Stack(
           children: [
+            // MAIN IMAGE
             ClipRRect(
               borderRadius: BorderRadius.circular(16),
               child: Image.asset(
-                images[selectedIndex],
+                photos[0],
                 width: double.infinity,
                 height: 220,
                 fit: BoxFit.cover,
               ),
             ),
-            // Gradient overlay
+
+            // GRADIENT OVERLAY
             Container(
               height: 220,
               decoration: BoxDecoration(
@@ -44,7 +65,8 @@ class _FeaturedPropertyCardState extends State<FeaturedPropertyCard> {
                 ),
               ),
             ),
-            // Text content
+
+            // PRICE + ADDRESS
             Positioned(
               left: 16,
               bottom: 16,
@@ -52,8 +74,8 @@ class _FeaturedPropertyCardState extends State<FeaturedPropertyCard> {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    '11 500 000 DZD',
-                    style: TextStyle(
+                    '${property["price"]} DZD',
+                    style: const TextStyle(
                       color: Color(0xFFFF6700),
                       fontSize: 22,
                       fontWeight: FontWeight.bold,
@@ -62,18 +84,26 @@ class _FeaturedPropertyCardState extends State<FeaturedPropertyCard> {
                   const SizedBox(height: 4),
                   Row(
                     children: [
-                      Icon(Icons.location_on, color: Colors.white, size: 16),
+                      const Icon(
+                        Icons.location_on,
+                        color: Colors.white,
+                        size: 16,
+                      ),
                       const SizedBox(width: 4),
                       Text(
-                        'Prime Location',
-                        style: TextStyle(color: Colors.white, fontSize: 14),
+                        property["address"],
+                        style: const TextStyle(
+                          color: Colors.white,
+                          fontSize: 14,
+                        ),
                       ),
                     ],
                   ),
                 ],
               ),
             ),
-            // Blue arrow button (navigate to AddsScreen)
+
+            // BLUE FORWARD ARROW → NAVIGATE TO DETAILS
             Positioned(
               bottom: 16,
               right: 16,
@@ -82,17 +112,18 @@ class _FeaturedPropertyCardState extends State<FeaturedPropertyCard> {
                   Navigator.push(
                     context,
                     MaterialPageRoute(
-                      builder: (context) => const PropertyDetailScreen(),
+                      builder: (context) =>
+                          PropertyDetailScreen(propertyIndex: selectedIndex),
                     ),
                   );
                 },
                 child: Container(
                   padding: const EdgeInsets.all(12),
-                  decoration: BoxDecoration(
-                    color: const Color(0xFF004E98),
+                  decoration: const BoxDecoration(
+                    color: Color(0xFF004E98),
                     shape: BoxShape.circle,
                   ),
-                  child: Icon(
+                  child: const Icon(
                     Icons.arrow_forward,
                     color: Colors.white,
                     size: 20,
@@ -101,35 +132,6 @@ class _FeaturedPropertyCardState extends State<FeaturedPropertyCard> {
               ),
             ),
           ],
-        ),
-
-        const SizedBox(height: 8),
-
-        // Pagination dots below image
-        Row(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: List.generate(images.length, (index) {
-            bool isSelected = index == selectedIndex;
-            return GestureDetector(
-              onTap: () {
-                setState(() {
-                  selectedIndex = index;
-                });
-              },
-              child: AnimatedContainer(
-                duration: const Duration(milliseconds: 100),
-                margin: const EdgeInsets.symmetric(horizontal: 6),
-                width: isSelected ? 12 : 8,
-                height: isSelected ? 12 : 8,
-                decoration: BoxDecoration(
-                  color: isSelected
-                      ? const Color(0xFF004E98)
-                      : const Color(0xFF9B9F98),
-                  shape: BoxShape.circle,
-                ),
-              ),
-            );
-          }),
         ),
       ],
     );
