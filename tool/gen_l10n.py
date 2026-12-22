@@ -265,6 +265,18 @@ T = {
 'writeReview': ("Write a review", "Écrire un avis", "اكتب تقييمًا"),
 'you': ("you", "vous", "أنت"),
 'yourComment': ("Your comment", "Votre commentaire", "تعليقك"),
+'exploreSubtitle': ('Find professionals, agencies and products', 'Trouvez des pros, des agences et des produits', 'اعثر على محترفين ووكالات ومنتجات'),
+'resultsCount': ('{n} results', '{n} résultats', '{n} نتيجة'),
+'noResultsHint': ('Try another word or category.', 'Essayez un autre mot ou une autre catégorie.', 'جرّب كلمة أو فئة أخرى.'),
+'savedCount': ('{n} saved items', '{n} éléments enregistrés', '{n} عناصر محفوظة'),
+'noFavoritesTitle': ('Nothing saved yet', "Rien d'enregistré", 'لا شيء محفوظ بعد'),
+'ordersSubtitle': ('Track your bookings and purchases', 'Suivez vos réservations et achats', 'تابع حجوزاتك ومشترياتك'),
+'requestsSubtitle': ('Manage what clients asked you', 'Gérez les demandes de vos clients', 'أدر طلبات عملائك'),
+'totalSpent': ('Total spent', 'Total dépensé', 'إجمالي المصروف'),
+'totalEarned': ('Total earned', 'Total gagné', 'إجمالي الأرباح'),
+'noOrdersHint': ('Book a professional or buy a product to see it here.', 'Réservez un pro ou achetez un produit pour le voir ici.', 'احجز محترفًا أو اشترِ منتجًا ليظهر هنا.'),
+'noRequestsHint': ('New client requests will appear here.', 'Les nouvelles demandes des clients apparaîtront ici.', 'ستظهر طلبات العملاء الجديدة هنا.'),
+'statDone': ('Done', 'Terminées', 'منجزة'),
 }
 out = sys.argv[1]
 for i, (lang, name) in enumerate([('en','stringsEn'),('fr','stringsFr'),('ar','stringsAr')]):

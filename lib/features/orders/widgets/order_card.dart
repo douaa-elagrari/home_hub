@@ -33,30 +33,74 @@ class OrderCard extends StatelessWidget {
       if (!asProvider && o.status.isOpen)
         TextButton(onPressed: () => onStatus(OrderStatus.cancelled), child: Text(context.tr('cancelOrder'))),
     ];
+    final color = orderStatusColor(o.status);
+    final date = o.scheduledFor != null
+        ? Formatters.date(o.scheduledFor, locale: context.langCode)
+        : Formatters.dateTime(o.createdAt, locale: context.langCode);
     return Card(
-      child: Padding(
-        padding: const EdgeInsets.all(14),
-        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Row(children: [
-            Icon(o.kind == OrderKind.product ? Icons.shopping_bag_outlined : Icons.home_repair_service_outlined, color: theme.colorScheme.primary),
-            const SizedBox(width: 8),
-            Expanded(child: Text(o.itemTitle, style: theme.textTheme.titleMedium, maxLines: 1, overflow: TextOverflow.ellipsis)),
-            StatusChip(label: 'status_${o.status.name}', color: orderStatusColor(o.status)),
-          ]),
-          const SizedBox(height: 8),
-          InfoRow(icon: asProvider ? Icons.person_outline : Icons.storefront_outlined, text: o.counterpartName),
-          InfoRow(icon: Icons.event_outlined,
-              text: o.scheduledFor != null ? Formatters.date(o.scheduledFor, locale: context.langCode) : Formatters.dateTime(o.createdAt, locale: context.langCode)),
-          InfoRow(icon: Icons.location_on_outlined, text: o.address),
-          if (asProvider) InfoRow(icon: Icons.phone_outlined, text: o.phone),
-          if (o.note.isNotEmpty) InfoRow(icon: Icons.notes, text: o.note),
-          const SizedBox(height: 8),
-          Row(children: [
-            if (o.kind == OrderKind.product) Text('x${o.quantity}  ', style: theme.textTheme.bodyMedium),
-            Text(Formatters.price(o.total), style: const TextStyle(color: AppColors.accent, fontWeight: FontWeight.w800)),
-            const Spacer(),
-            ...actions.expand((w) => [w, const SizedBox(width: 6)]),
-          ]),
+      clipBehavior: Clip.antiAlias,
+      child: IntrinsicHeight(
+        child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          Container(width: 4, color: color),
+          Expanded(
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(14, 14, 14, 12),
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Row(children: [
+                  Container(
+                    width: 46,
+                    height: 46,
+                    decoration: BoxDecoration(color: color.withValues(alpha: 0.12), borderRadius: BorderRadius.circular(14)),
+                    child: Icon(o.kind == OrderKind.product ? Icons.shopping_bag_outlined : Icons.home_repair_service_outlined, color: color),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                      Text(o.itemTitle, style: theme.textTheme.titleMedium, maxLines: 1, overflow: TextOverflow.ellipsis),
+                      const SizedBox(height: 2),
+                      Row(children: [
+                        Icon(asProvider ? Icons.person_outline : Icons.storefront_outlined, size: 14, color: theme.colorScheme.primary),
+                        const SizedBox(width: 4),
+                        Flexible(
+                          child: Text(o.counterpartName, maxLines: 1, overflow: TextOverflow.ellipsis,
+                              style: TextStyle(color: theme.colorScheme.primary, fontWeight: FontWeight.w600, fontSize: 13)),
+                        ),
+                      ]),
+                    ]),
+                  ),
+                  const SizedBox(width: 8),
+                  StatusChip(label: 'status_${o.status.name}', color: color),
+                ]),
+                const SizedBox(height: 12),
+                Container(
+                  width: double.infinity,
+                  padding: const EdgeInsets.fromLTRB(12, 6, 12, 10),
+                  decoration: BoxDecoration(
+                    color: theme.colorScheme.onSurfaceVariant.withValues(alpha: 0.05),
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  child: Column(children: [
+                    InfoRow(icon: Icons.event_outlined, text: date),
+                    InfoRow(icon: Icons.location_on_outlined, text: o.address),
+                    if (asProvider) InfoRow(icon: Icons.phone_outlined, text: o.phone),
+                    if (o.note.isNotEmpty) InfoRow(icon: Icons.notes, text: o.note),
+                  ]),
+                ),
+                const SizedBox(height: 12),
+                Row(children: [
+                  Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    Text(
+                      o.kind == OrderKind.product ? '${context.tr('total')} · x${o.quantity}' : context.tr('total'),
+                      style: theme.textTheme.bodySmall,
+                    ),
+                    Text(Formatters.price(o.total), style: const TextStyle(color: AppColors.accent, fontWeight: FontWeight.w800, fontSize: 17)),
+                  ]),
+                  const Spacer(),
+                  ...actions.expand((w) => [const SizedBox(width: 6), w]),
+                ]),
+              ]),
+            ),
+          ),
         ]),
       ),
     );

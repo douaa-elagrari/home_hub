@@ -6,6 +6,9 @@ class Formatters {
   static String price(num value) =>
       '${NumberFormat.decimalPattern().format(value)} DZD';
 
+  /// Short price for tight spaces: 250K DZD, 1.2M DZD.
+  static String compactPrice(num value) => '${NumberFormat.compact().format(value)} DZD';
+
   static String date(String? iso, {String locale = 'en'}) {
     if (iso == null || iso.isEmpty) return '';
     final d = DateTime.tryParse(iso)?.toLocal();

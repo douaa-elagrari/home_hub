@@ -8,8 +8,13 @@ import '../../../core/l10n/app_localizations.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/widgets/widgets.dart';
 import '../../../data/models/app_user.dart';
+import '../../../data/models/order.dart';
+import '../../../data/models/review.dart';
+import '../../../data/repositories/order_repository.dart';
+import '../../../data/repositories/review_repository.dart';
 import '../../../data/repositories/auth_repository.dart';
 import '../../auth/cubit/session_cubit.dart';
+import '../../catalog/cubit/favorites_cubit.dart';
 import '../../catalog/pages/provider_detail_page.dart';
 import '../../notifications/pages/notifications_page.dart';
 import '../../settings/cubit/settings_cubit.dart';
@@ -28,98 +33,97 @@ class ProfilePage extends StatelessWidget {
     final theme = Theme.of(context);
 
     Widget section(String title, List<Widget> children) => Padding(
-          padding: const EdgeInsets.only(bottom: 16),
+          padding: const EdgeInsets.only(bottom: 18),
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Padding(
-              padding: const EdgeInsets.only(left: 4, bottom: 6),
-              child: Text(context.tr(title).toUpperCase(), style: theme.textTheme.labelMedium?.copyWith(color: theme.colorScheme.primary, letterSpacing: 1)),
+              padding: const EdgeInsetsDirectional.only(start: 6, bottom: 8),
+              child: Text(context.tr(title).toUpperCase(),
+                  style: theme.textTheme.labelMedium?.copyWith(color: theme.colorScheme.onSurfaceVariant, letterSpacing: 1.1, fontWeight: FontWeight.w700)),
             ),
-            Card(child: Column(children: children)),
+            Card(
+              clipBehavior: Clip.antiAlias,
+              child: Column(children: [
+                for (var i = 0; i < children.length; i++) ...[
+                  if (i > 0) Divider(height: 1, indent: 66, color: theme.colorScheme.onSurfaceVariant.withValues(alpha: 0.12)),
+                  children[i],
+                ],
+              ]),
+            ),
           ]),
         );
 
+    final darkOn = settings.themeMode == ThemeMode.dark || (settings.themeMode == ThemeMode.system && theme.brightness == Brightness.dark);
+
     return Scaffold(
-      appBar: AppBar(title: Text(context.tr('profile'))),
-      body: Center(
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 640),
-          child: ListView(padding: const EdgeInsets.all(16), children: [
-            Column(children: [
-              AppAvatar(image: user.avatar, name: user.displayName, radius: 52),
-              const SizedBox(height: 12),
-              Text(user.displayName, style: theme.textTheme.headlineSmall),
-              Text('@${user.username} • ${context.tr('role_${user.role.name}')}', style: theme.textTheme.bodyMedium),
-              const SizedBox(height: 20),
-            ]),
-            section('account', [
-              ListTile(
-                leading: const Icon(Icons.edit_outlined),
-                title: Text(context.tr('editProfile')),
-                trailing: const Icon(Icons.chevron_right),
-                onTap: () => context.push(const EditProfilePage()),
-              ),
-              if (user.role.isPro)
-                ListTile(
-                  leading: const Icon(Icons.visibility_outlined),
-                  title: Text(context.tr('viewPublicProfile')),
-                  trailing: const Icon(Icons.chevron_right),
-                  onTap: () => context.push(ProviderDetailPage(providerId: user.id)),
-                ),
-              ListTile(
-                leading: const Icon(Icons.notifications_outlined),
-                title: Text(context.tr('notifications')),
-                trailing: const Icon(Icons.chevron_right),
-                onTap: () => context.push(const NotificationsPage()),
-              ),
-              ListTile(
-                leading: const Icon(Icons.password_outlined),
-                title: Text(context.tr('changePassword')),
-                trailing: const Icon(Icons.chevron_right),
-                onTap: () => context.push(const ChangePasswordPage()),
-              ),
-            ]),
-            section('preferences', [
-              SwitchListTile(
-                secondary: const Icon(Icons.dark_mode_outlined),
-                title: Text(context.tr('darkMode')),
-                value: settings.themeMode == ThemeMode.dark || (settings.themeMode == ThemeMode.system && theme.brightness == Brightness.dark),
-                onChanged: (v) => context.read<SettingsCubit>().setTheme(v ? ThemeMode.dark : ThemeMode.light),
-              ),
-              ListTile(
-                leading: const Icon(Icons.language),
-                title: Text(context.tr('language')),
-                subtitle: Text(context.tr('lang_${settings.locale?.languageCode ?? 'system'}')),
-                onTap: () => _pickLanguage(context),
-              ),
-              SwitchListTile(
-                secondary: const Icon(Icons.notifications_active_outlined),
-                title: Text(context.tr('inAppNotifications')),
-                value: settings.notificationsEnabled,
-                onChanged: context.read<SettingsCubit>().setNotifications,
-              ),
-            ]),
-            section('dataSync', const [SyncTile()]),
-            section('session', [
-              ListTile(
-                leading: const Icon(Icons.logout),
-                title: Text(context.tr('logout')),
-                onTap: () async {
-                  if (await confirmDialog(context, title: 'logoutQ', confirm: 'logout')) {
-                    if (context.mounted) await context.read<SessionCubit>().signOut();
-                  }
-                },
-              ),
-              ListTile(
-                leading: const Icon(Icons.delete_forever_outlined, color: AppColors.danger),
-                title: Text(context.tr('deleteAccount'), style: const TextStyle(color: AppColors.danger)),
-                onTap: () => _deleteAccount(context),
-              ),
-            ]),
-            Center(child: Text('HomeHub 2.0', style: theme.textTheme.bodySmall)),
-            const SizedBox(height: 24),
-          ]),
+      body: ListView(padding: EdgeInsets.zero, children: [
+        _ProfileHeader(user: user),
+        Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 640),
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(16, 20, 16, 0),
+              child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                section('account', [
+                  _Tile(icon: Icons.edit_outlined, color: AppColors.indigo, title: 'editProfile', onTap: () => context.push(const EditProfilePage())),
+                  if (user.role.isPro)
+                    _Tile(
+                      icon: Icons.visibility_outlined,
+                      color: const Color(0xFF0D9488),
+                      title: 'viewPublicProfile',
+                      subtitle: context.tr('viewPublicProfileHint'),
+                      onTap: () => context.push(ProviderDetailPage(providerId: user.id)),
+                    ),
+                  _Tile(icon: Icons.notifications_outlined, color: AppColors.accent, title: 'notifications', onTap: () => context.push(const NotificationsPage())),
+                  _Tile(icon: Icons.lock_outline, color: const Color(0xFF7C3AED), title: 'changePassword', onTap: () => context.push(const ChangePasswordPage())),
+                ]),
+                section('preferences', [
+                  _Tile(
+                    icon: Icons.dark_mode_outlined,
+                    color: AppColors.navy,
+                    title: 'darkMode',
+                    trailing: Switch(value: darkOn, onChanged: (v) => context.read<SettingsCubit>().setTheme(v ? ThemeMode.dark : ThemeMode.light)),
+                  ),
+                  _Tile(
+                    icon: Icons.language,
+                    color: const Color(0xFF16A34A),
+                    title: 'language',
+                    subtitle: context.tr('lang_${settings.locale?.languageCode ?? 'system'}'),
+                    onTap: () => _pickLanguage(context),
+                  ),
+                  _Tile(
+                    icon: Icons.notifications_active_outlined,
+                    color: AppColors.warning,
+                    title: 'inAppNotifications',
+                    trailing: Switch(value: settings.notificationsEnabled, onChanged: context.read<SettingsCubit>().setNotifications),
+                  ),
+                ]),
+                section('dataSync', const [SyncTile()]),
+                section('session', [
+                  _Tile(
+                    icon: Icons.logout,
+                    color: theme.colorScheme.onSurfaceVariant,
+                    title: 'logout',
+                    onTap: () async {
+                      if (await confirmDialog(context, title: 'logoutQ', confirm: 'logout')) {
+                        if (context.mounted) await context.read<SessionCubit>().signOut();
+                      }
+                    },
+                  ),
+                  _Tile(
+                    icon: Icons.delete_forever_outlined,
+                    color: AppColors.danger,
+                    title: 'deleteAccount',
+                    danger: true,
+                    onTap: () => _deleteAccount(context),
+                  ),
+                ]),
+                Center(child: Text('HomeHub 2.0', style: theme.textTheme.bodySmall)),
+                const SizedBox(height: 28),
+              ]),
+            ),
+          ),
         ),
-      ),
+      ]),
     );
   }
 
@@ -175,5 +179,123 @@ class ProfilePage extends StatelessWidget {
     } finally {
       password.dispose();
     }
+  }
+}
+
+/// Gradient header with avatar, name, role badge and a few figures.
+class _ProfileHeader extends StatelessWidget {
+  const _ProfileHeader({required this.user});
+  final AppUser user;
+
+  Future<(int, int, RatingSummary)> _load() async {
+    final repo = sl<OrderRepository>();
+    final orders = user.role.isPro ? await repo.receivedBy(user.id) : await repo.placedBy(user.id);
+    final rating = user.role.isPro ? (await sl<ReviewRepository>().summaries())[user.id] ?? RatingSummary.empty : RatingSummary.empty;
+    return (orders.length, orders.where((o) => o.status == OrderStatus.completed).length, rating);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final fav = context.watch<FavoritesCubit>().state;
+    return GradientHeader(
+      title: 'profile',
+      trailing: IconButton(
+        tooltip: context.tr('editProfile'),
+        onPressed: () => context.push(const EditProfilePage()),
+        style: IconButton.styleFrom(backgroundColor: Colors.white.withValues(alpha: 0.14)),
+        icon: const Icon(Icons.edit_outlined, color: Colors.white),
+      ),
+      center: Row(children: [
+        Container(
+          padding: const EdgeInsets.all(3),
+          decoration: const BoxDecoration(color: Colors.white, shape: BoxShape.circle),
+          child: AppAvatar(image: user.avatar, name: user.displayName, radius: 36),
+        ),
+        const SizedBox(width: 16),
+        Expanded(
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text(user.displayName, maxLines: 1, overflow: TextOverflow.ellipsis,
+                style: const TextStyle(color: Colors.white, fontSize: 22, fontWeight: FontWeight.w800)),
+            const SizedBox(height: 2),
+            Text('@${user.username}', maxLines: 1, overflow: TextOverflow.ellipsis,
+                style: TextStyle(color: Colors.white.withValues(alpha: 0.75))),
+            const SizedBox(height: 8),
+            Wrap(spacing: 6, runSpacing: 6, children: [
+              _Badge(icon: user.role.isPro ? Icons.verified_outlined : Icons.person_outline, text: context.tr('role_${user.role.name}'), accent: true),
+              if (user.city.isNotEmpty) _Badge(icon: Icons.location_on_outlined, text: user.city),
+            ]),
+          ]),
+        ),
+      ]),
+      bottom: FutureBuilder(
+        future: _load(),
+        builder: (context, snap) {
+          final d = snap.data;
+          return Row(children: [
+            Expanded(child: HeaderStat(value: d == null ? '–' : '${d.$1}', label: user.role.isPro ? 'requests' : 'orders', icon: Icons.receipt_long_outlined)),
+            const SizedBox(width: 10),
+            Expanded(
+              child: user.role.isPro
+                  ? HeaderStat(value: d == null || d.$3.count == 0 ? '–' : d.$3.average.toStringAsFixed(1), label: 'rating', icon: Icons.star_rounded)
+                  : HeaderStat(value: '${fav.providers.length + fav.products.length}', label: 'favorites', icon: Icons.favorite_rounded),
+            ),
+            const SizedBox(width: 10),
+            Expanded(child: HeaderStat(value: d == null ? '–' : '${d.$2}', label: 'statDone', icon: Icons.check_circle_outline_rounded)),
+          ]);
+        },
+      ),
+    );
+  }
+}
+
+class _Badge extends StatelessWidget {
+  const _Badge({required this.icon, required this.text, this.accent = false});
+  final IconData icon;
+  final String text;
+  final bool accent;
+
+  @override
+  Widget build(BuildContext context) => Container(
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+        decoration: BoxDecoration(
+          color: accent ? AppColors.accent : Colors.white.withValues(alpha: 0.14),
+          borderRadius: BorderRadius.circular(20),
+        ),
+        child: Row(mainAxisSize: MainAxisSize.min, children: [
+          Icon(icon, size: 13, color: Colors.white),
+          const SizedBox(width: 4),
+          Text(text, style: const TextStyle(color: Colors.white, fontSize: 12, fontWeight: FontWeight.w700)),
+        ]),
+      );
+}
+
+/// Settings row with a coloured rounded-square icon.
+class _Tile extends StatelessWidget {
+  const _Tile({required this.icon, required this.color, required this.title, this.subtitle, this.trailing, this.onTap, this.danger = false});
+  final IconData icon;
+  final Color color;
+  final String title;
+  final String? subtitle;
+  final Widget? trailing;
+  final VoidCallback? onTap;
+  final bool danger;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return ListTile(
+      onTap: onTap,
+      contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 2),
+      leading: Container(
+        width: 38,
+        height: 38,
+        decoration: BoxDecoration(color: color.withValues(alpha: 0.12), borderRadius: BorderRadius.circular(11)),
+        child: Icon(icon, color: color, size: 20),
+      ),
+      title: Text(context.tr(title),
+          style: TextStyle(fontWeight: FontWeight.w600, color: danger ? AppColors.danger : theme.colorScheme.onSurface)),
+      subtitle: subtitle == null ? null : Text(subtitle!, style: theme.textTheme.bodySmall),
+      trailing: trailing ?? (onTap == null ? null : Icon(Icons.chevron_right_rounded, color: theme.colorScheme.onSurfaceVariant)),
+    );
   }
 }
