@@ -1,39 +1,57 @@
 import 'dart:convert';
 
-class Project {
-  final int? id;
-  final String title;
-  final String description;
-  final String username;
-  final List<String>? imagePaths;
+import 'entity.dart';
 
-  Project({
-    this.id,
+/// A portfolio project of a professional.
+class Project extends Entity {
+  const Project({
+    required this.id,
+    required this.ownerId,
     required this.title,
-    required this.description,
-    required this.username,
-    this.imagePaths,
+    this.description = '',
+    this.location = '',
+    this.surface = '',
+    this.images = const [],
   });
 
-  Map<String, dynamic> toMap() {
-    return {
-      'id': id,
-      'title': title,
-      'description': description,
-      'username': username,
-      'imagePaths': imagePaths != null ? jsonEncode(imagePaths) : null,
-    };
-  }
+  @override
+  final String id;
+  final String ownerId;
+  final String title;
+  final String description;
+  final String location;
+  final String surface;
+  final List<String> images;
 
-  factory Project.fromMap(Map<String, dynamic> map) {
+  String? get cover => images.isEmpty ? null : images.first;
+
+  factory Project.fromMap(Map<String, Object?> m) {
+    List<String> imgs = const [];
+    final raw = m['images'];
+    if (raw is String && raw.isNotEmpty) {
+      try {
+        imgs = List<String>.from(jsonDecode(raw) as List);
+      } catch (_) {}
+    }
     return Project(
-      id: map['id'],
-      title: map['title'],
-      description: map['description'],
-      username: map['username'],
-      imagePaths: map['imagePaths'] != null
-          ? List<String>.from(jsonDecode(map['imagePaths']))
-          : null,
+      id: str(m['id']),
+      ownerId: str(m['owner_id']),
+      title: str(m['title']),
+      description: str(m['description']),
+      location: str(m['location']),
+      surface: str(m['surface']),
+      images: imgs,
     );
   }
+
+  @override
+  Map<String, Object?> toMap() => {
+        'id': id,
+        'owner_id': ownerId,
+        'title': title,
+        'description': description,
+        'location': location,
+        'surface': surface,
+        'images': jsonEncode(images),
+      };
 }

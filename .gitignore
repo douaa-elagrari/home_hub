@@ -43,3 +43,9 @@ app.*.map.json
 /android/app/debug
 /android/app/profile
 /android/app/release
+
+# Secrets / local environment (never commit real keys)
+env/*.json
+!env/*.example.json
+.env
+*.db

@@ -2,10 +2,16 @@
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
+	<key>NSPhotoLibraryUsageDescription</key>
+	<string>HomeHub uses your photos for your profile picture and portfolio.</string>
+	<key>NSCameraUsageDescription</key>
+	<string>HomeHub uses the camera to photograph your projects.</string>
+	<key>LSApplicationQueriesSchemes</key>
+	<array><string>tel</string><string>mailto</string><string>https</string></array>
 	<key>CFBundleDevelopmentRegion</key>
 	<string>$(DEVELOPMENT_LANGUAGE)</string>
 	<key>CFBundleDisplayName</key>
-	<string>Home Hub</string>
+	<string>HomeHub</string>
 	<key>CFBundleExecutable</key>
 	<string>$(EXECUTABLE_NAME)</string>
 	<key>CFBundleIdentifier</key>
