@@ -11,14 +11,6 @@ flutter pub get
 flutter run -d macos        # or an iOS simulator / Android emulator
 ```
 
-Debug builds seed a demo catalogue and two demo accounts:
-
-| Role | Email | Password |
-|------|-------|----------|
-| Client | `demo@homehub.dz` | `Demo1234` |
-| Professional | `pro@homehub.dz` | `Demo1234` |
-
-Tests: `flutter test` · Lints: `flutter analyze`
 
 ## Connect Supabase (cloud sync)
 
