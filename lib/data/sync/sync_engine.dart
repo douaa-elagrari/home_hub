@@ -3,7 +3,8 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter/foundation.dart';
-import 'package:sqflite/sqflite.dart';
+import 'package:sqflite_common/sqflite.dart';
+import 'package:sqflite_common/utils/utils.dart' show firstIntValue;
 
 import '../../core/config/app_config.dart';
 import '../../core/utils/logger.dart';
@@ -28,7 +29,14 @@ import 'sync_status.dart';
 class SyncEngine {
   SyncEngine(this._db, this._remote) {
     _db.onLocalWrite = _schedulePush;
+    // Another device or the website changed something: pull it promptly.
+    _remote.remoteChanges.listen((_) {
+      _live?.cancel();
+      _live = Timer(const Duration(milliseconds: 800), () => syncNow());
+    });
   }
+
+  Timer? _live;
 
   final AppDatabase _db;
   final RemoteBackend _remote;
@@ -98,7 +106,7 @@ class SyncEngine {
     var total = 0;
     for (final t in Schema.synced) {
       final (where, args) = _dirtyFilter(t.name, me);
-      total += Sqflite.firstIntValue(
+      total += firstIntValue(
               await _db.db.rawQuery('SELECT COUNT(*) FROM ${t.name} WHERE $where', args)) ??
           0;
     }
@@ -217,6 +225,7 @@ class SyncEngine {
   }
 
   bool _isLocalFile(Object? v) =>
+      !kIsWeb &&
       v is String && v.isNotEmpty && !v.startsWith('http') && !v.startsWith('assets/') && File(v).existsSync();
 
   Future<Map<String, Object?>> _uploadImages(String table, Map<String, Object?> row) async {

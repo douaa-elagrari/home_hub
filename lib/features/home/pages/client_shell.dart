@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+
+import '../../../core/widgets/adaptive_shell.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../app/di.dart';
@@ -38,18 +40,30 @@ class _ClientShellState extends State<ClientShell> {
     ];
     return MultiBlocProvider(
       providers: [
-        BlocProvider(create: (_) => ExploreCubit(sl<ProfileRepository>(), sl<ProductRepository>(), sl<ReviewRepository>())),
+        BlocProvider(
+          create: (_) => ExploreCubit(
+            sl<ProfileRepository>(),
+            sl<ProductRepository>(),
+            sl<ReviewRepository>(),
+          ),
+        ),
       ],
       child: ShellScope(
         goToTab: (i) => setState(() => _index = i),
-        child: Scaffold(
-          body: IndexedStack(index: _index, children: const [
-            HomePage(),
-            ExplorePage(),
-            FavoritesPage(),
-            OrdersPage(asProvider: false),
-            ProfilePage(),
-          ]),
+        child: AdaptiveShell(
+          index: _index,
+          onSelect: (i) => setState(() => _index = i),
+          destinations: [for (final t in tabs) (t.$1, t.$2, context.tr(t.$3))],
+          body: IndexedStack(
+            index: _index,
+            children: const [
+              HomePage(),
+              ExplorePage(),
+              FavoritesPage(),
+              OrdersPage(asProvider: false),
+              ProfilePage(),
+            ],
+          ),
           floatingActionButton: _index == 0
               ? FloatingActionButton(
                   tooltip: context.tr('assistant'),
@@ -57,13 +71,6 @@ class _ClientShellState extends State<ClientShell> {
                   child: const Icon(Icons.chat_bubble_outline),
                 )
               : null,
-          bottomNavigationBar: NavigationBar(
-            selectedIndex: _index,
-            onDestinationSelected: (i) => setState(() => _index = i),
-            destinations: [
-              for (final t in tabs) NavigationDestination(icon: Icon(t.$1), selectedIcon: Icon(t.$2), label: context.tr(t.$3)),
-            ],
-          ),
         ),
       ),
     );

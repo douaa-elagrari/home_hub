@@ -4,6 +4,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../core/config/app_config.dart';
 import '../core/security/login_throttle.dart';
 import '../core/security/secure_storage.dart';
+import '../core/utils/image_store.dart';
 import '../data/local/app_database.dart';
 import '../data/local/demo_seeder.dart';
 import '../data/remote/remote_backend.dart';
@@ -36,6 +37,16 @@ Future<void> configureDependencies() async {
   await remote.init();
 
   final sync = SyncEngine(db, remote);
+
+  // Browsers upload picked pictures straight to Storage, into the folder of
+  // the signed-in profile (the only folder the storage policy allows).
+  ImageStore.webUploader = (bytes, ext) async {
+    final uid = remote.authUid;
+    if (uid == null) throw StateError('not signed in');
+    final rows = await db.db.query('profiles', columns: ['id'], where: 'auth_uid = ?', whereArgs: [uid], limit: 1);
+    if (rows.isEmpty) throw StateError('no profile');
+    return remote.uploadBytes(bytes, ext, rows.first['id'] as String);
+  };
   final profiles = ProfileRepository(db);
   final notifications = NotificationRepository(db);
 

@@ -1,6 +1,6 @@
 import 'dart:convert';
 
-import 'package:sqflite/sqflite.dart' show ConflictAlgorithm;
+import 'package:sqflite_common/sqflite.dart' show ConflictAlgorithm;
 import 'package:supabase/supabase.dart' as sb;
 
 import '../../core/config/app_config.dart';
@@ -139,6 +139,9 @@ class AuthRepository {
     } else if (_remote.isConfigured && identifier.contains('@')) {
       user = await _signInRemoteOnly(identifier, password);
       ok = user != null;
+    } else if (_remote.isConfigured) {
+      // First sign-in on this device / browser: accounts are found by e-mail.
+      throw const AuthException('errorUseEmailFirstTime');
     } else {
       // Burn comparable time so response time does not reveal whether the
       // account exists (user enumeration).
@@ -194,19 +197,26 @@ class AuthRepository {
 
   /// First sign-in on a new device: account exists only on the server.
   Future<AppUser?> _signInRemoteOnly(String email, String password) async {
+    final String uid;
     try {
-      final uid = await _remote.signIn(email, password);
-      final row = await _remote.profileByAuthUid(uid);
-      if (row == null) return null;
-      final user = AppUser.fromMap(row);
-      await _profiles.insertLocal(user, dirty: false);
-      await _storeHash(user.id, password);
-      await _sync.resetCursors();
-      return user;
+      uid = await _remote.signIn(email, password);
+    } on sb.AuthException catch (e) {
+      Log.d('Remote sign-in refused: ${e.message}');
+      return null; // wrong e-mail or password
     } catch (e) {
-      Log.d('Remote-only sign-in failed: $e');
-      return null;
+      Log.d('Remote sign-in unreachable: $e');
+      throw const AppException('errorNetwork');
     }
+    final row = await _remote.profileByAuthUid(uid);
+    if (row == null) {
+      await _remote.signOut();
+      throw const AppException('errorProfileMissing');
+    }
+    final user = AppUser.fromMap(row);
+    await _profiles.insertLocal(user, dirty: false);
+    await _storeHash(user.id, password);
+    await _sync.resetCursors();
+    return user;
   }
 
   /// Opens (or creates) the remote session for a locally verified user.

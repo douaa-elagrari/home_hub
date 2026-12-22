@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+
 /// Abstraction over the external backend. The rest of the app depends only
 /// on this interface, so Supabase could be swapped for Firebase or a custom
 /// REST API by writing another implementation.
@@ -39,6 +41,14 @@ abstract class RemoteBackend {
 
   /// Uploads a local file and returns its public https URL.
   Future<String> uploadFile(String localPath, String folder);
+
+  /// Uploads in-memory bytes (browsers have no file system) and returns the
+  /// public https URL. [extension] includes the dot, e.g. `.png`.
+  Future<String> uploadBytes(Uint8List bytes, String extension, String folder);
+
+  /// Emits a table name whenever the server reports a change the current
+  /// user may see (live updates across devices and the website).
+  Stream<String> get remoteChanges;
 }
 
 /// Used when no backend is configured: the app is purely local.
@@ -72,4 +82,9 @@ class OfflineBackend implements RemoteBackend {
   Future<Map<String, Object?>?> profileByAuthUid(String uid) async => null;
   @override
   Future<String> uploadFile(String localPath, String folder) async => localPath;
+  @override
+  Future<String> uploadBytes(Uint8List bytes, String extension, String folder) =>
+      Future.error(StateError('offline'));
+  @override
+  Stream<String> get remoteChanges => const Stream.empty();
 }

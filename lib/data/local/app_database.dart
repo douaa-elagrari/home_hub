@@ -1,9 +1,8 @@
 import 'dart:async';
-import 'dart:io';
 
-import 'package:flutter/foundation.dart';
-import 'package:path/path.dart' as p;
-import 'package:sqflite_common_ffi/sqflite_ffi.dart';
+import 'package:sqflite_common/sqlite_api.dart';
+
+import 'platform/db_factory.dart';
 
 import '../../core/utils/ids.dart';
 import 'schema.dart';
@@ -27,21 +26,20 @@ class AppDatabase {
   static const fileName = 'homehub_v2.db';
 
   static Future<AppDatabase> open({bool inMemory = false}) async {
-    if (!kIsWeb && (Platform.isMacOS || Platform.isWindows || Platform.isLinux)) {
-      sqfliteFfiInit();
-      databaseFactory = databaseFactoryFfi;
-    }
-    final path = inMemory ? inMemoryDatabasePath : p.join(await getDatabasesPath(), fileName);
-    final db = await openDatabase(
+    final factory = platformDatabaseFactory();
+    final path = inMemory ? inMemoryDatabasePath : await platformDatabasePath(factory, fileName);
+    final db = await factory.openDatabase(
       path,
-      version: Schema.version,
-      onConfigure: (db) async => db.execute('PRAGMA foreign_keys = ON'),
-      onCreate: (db, _) => _create(db),
-      onUpgrade: (db, from, to) => _migrate(db, from, to),
-      // Self-healing: every statement is IF NOT EXISTS, so this guarantees
-      // the schema even if the file was created by something else.
-      onOpen: _create,
-      singleInstance: !inMemory,
+      options: OpenDatabaseOptions(
+        version: Schema.version,
+        onConfigure: (db) async => db.execute('PRAGMA foreign_keys = ON'),
+        onCreate: (db, _) => _create(db),
+        onUpgrade: (db, from, to) => _migrate(db, from, to),
+        // Self-healing: every statement is IF NOT EXISTS, so this guarantees
+        // the schema even if the file was created by something else.
+        onOpen: _create,
+        singleInstance: !inMemory,
+      ),
     );
     return AppDatabase._(db);
   }

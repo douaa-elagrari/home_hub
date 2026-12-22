@@ -363,3 +363,17 @@ create policy media_insert on storage.objects for insert to authenticated
 drop policy if exists media_delete on storage.objects;
 create policy media_delete on storage.objects for delete to authenticated
   using (bucket_id = 'media' and (storage.foldername(name))[1] = public.current_profile_id()::text);
+
+-- ---------------------------------------------------------------- realtime
+-- Live updates for the app and the website. Realtime applies the same Row
+-- Level Security as normal reads, so users only hear about rows they may see.
+do $$
+declare t text;
+begin
+  foreach t in array array['profiles','services','products','projects','offers','documents','reviews','favorites','orders','notifications'] loop
+    if not exists (select 1 from pg_publication_tables
+                   where pubname = 'supabase_realtime' and schemaname = 'public' and tablename = t) then
+      execute format('alter publication supabase_realtime add table public.%I', t);
+    end if;
+  end loop;
+end $$;

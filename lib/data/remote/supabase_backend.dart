@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
+import 'dart:typed_data';
 
 import 'package:path/path.dart' as p;
 import 'package:supabase/supabase.dart';
@@ -9,6 +10,7 @@ import '../../core/config/app_config.dart';
 import '../../core/security/secure_storage.dart';
 import '../../core/utils/ids.dart';
 import '../../core/utils/logger.dart';
+import '../local/schema.dart';
 import 'remote_backend.dart';
 
 /// Supabase implementation (Postgres + Auth + Storage).
@@ -23,6 +25,37 @@ class SupabaseBackend implements RemoteBackend {
   final SecureStore _secure;
   late final SupabaseClient _client;
   StreamSubscription<AuthState>? _authSub;
+  RealtimeChannel? _channel;
+  final _remoteChanges = StreamController<String>.broadcast();
+
+  static const _imageTypes = {'.jpg', '.jpeg', '.png', '.webp', '.heic'};
+  static const _maxImageBytes = 8 * 1024 * 1024;
+
+  @override
+  Stream<String> get remoteChanges => _remoteChanges.stream;
+
+  /// Live updates: Postgres changes on the synced tables, filtered by Row
+  /// Level Security with the user's own token, so nobody is told about rows
+  /// they may not read. Each event only triggers a normal pull.
+  void _listenRealtime() {
+    if (_channel != null) return;
+    var channel = _client.channel('hh-sync');
+    for (final t in Schema.synced) {
+      channel = channel.onPostgresChanges(
+        event: PostgresChangeEvent.all,
+        schema: 'public',
+        table: t.name,
+        callback: (payload) => _remoteChanges.add(payload.table),
+      );
+    }
+    _channel = channel..subscribe();
+  }
+
+  Future<void> _stopRealtime() async {
+    final c = _channel;
+    _channel = null;
+    if (c != null) await _client.removeChannel(c);
+  }
 
   @override
   bool get isConfigured => true;
@@ -53,10 +86,18 @@ class SupabaseBackend implements RemoteBackend {
       final s = state.session;
       if (s == null) {
         await _secure.delete(SecureStore.kRemoteSession);
+        await _stopRealtime();
       } else {
         await _secure.write(SecureStore.kRemoteSession, jsonEncode(s.toJson()));
+        _client.realtime.setAuth(s.accessToken);
+        _listenRealtime();
       }
     });
+    final restored = _client.auth.currentSession;
+    if (restored != null) {
+      _client.realtime.setAuth(restored.accessToken);
+      _listenRealtime();
+    }
   }
 
   @override
@@ -128,14 +169,29 @@ class SupabaseBackend implements RemoteBackend {
   Future<String> uploadFile(String localPath, String folder) async {
     final file = File(localPath);
     final ext = p.extension(localPath).toLowerCase();
-    const allowed = {'.jpg', '.jpeg', '.png', '.webp', '.heic'};
-    if (!allowed.contains(ext)) throw ArgumentError('Unsupported file type');
-    if (await file.length() > 8 * 1024 * 1024) throw ArgumentError('File too large');
+    if (!_imageTypes.contains(ext)) throw ArgumentError('Unsupported file type');
+    if (await file.length() > _maxImageBytes) throw ArgumentError('File too large');
     final path = '$folder/${newId()}$ext';
     final bucket = _client.storage.from(AppConfig.storageBucket);
     await bucket.upload(path, file, fileOptions: const FileOptions(upsert: false));
     return bucket.getPublicUrl(path);
   }
 
-  Future<void> dispose() async => _authSub?.cancel();
+  @override
+  Future<String> uploadBytes(Uint8List bytes, String extension, String folder) async {
+    final ext = extension.toLowerCase();
+    if (!_imageTypes.contains(ext)) throw ArgumentError('Unsupported file type');
+    if (bytes.length > _maxImageBytes) throw ArgumentError('File too large');
+    final path = '$folder/${newId()}$ext';
+    final bucket = _client.storage.from(AppConfig.storageBucket);
+    await bucket.uploadBinary(path, bytes,
+        fileOptions: FileOptions(upsert: false, contentType: ext == '.jpg' ? 'image/jpeg' : 'image/${ext.substring(1)}'));
+    return bucket.getPublicUrl(path);
+  }
+
+  Future<void> dispose() async {
+    await _authSub?.cancel();
+    await _stopRealtime();
+    await _remoteChanges.close();
+  }
 }

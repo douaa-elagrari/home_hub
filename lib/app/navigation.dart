@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../core/widgets/adaptive_shell.dart';
+
 import '../data/models/app_user.dart';
 
 /// Named routes for top-level destinations.
@@ -19,9 +21,25 @@ class AppRoutes {
 }
 
 extension NavigationX on BuildContext {
-  Future<T?> push<T>(Widget page) => Navigator.of(this).push<T>(MaterialPageRoute(builder: (_) => page));
+  /// Pushes a detail page; on wide screens it is shown in a centred column.
+  Future<T?> push<T>(Widget page) =>
+      Navigator.of(this).push<T>(MaterialPageRoute(builder: (_) => _Readable(page)));
 
   /// Clears the stack (used after sign-in / sign-out).
   void goTo(String route, {Object? arguments}) =>
       Navigator.of(this).pushNamedAndRemoveUntil(route, (_) => false, arguments: arguments);
+}
+
+class _Readable extends StatelessWidget {
+  const _Readable(this.page);
+  final Widget page;
+
+  @override
+  Widget build(BuildContext context) {
+    if (MediaQuery.sizeOf(context).width < kWideLayout) return page;
+    return ColoredBox(
+      color: Theme.of(context).scaffoldBackgroundColor,
+      child: ContentWidth(child: page),
+    );
+  }
 }

@@ -39,6 +39,17 @@ Tests: `flutter test` · Lints: `flutter analyze`
 
 Set `"SEED_DEMO_ACCOUNTS": "false"` when you use a real backend. Demo rows are local-only and are never uploaded.
 
+## Website (Flutter web)
+
+The website is the same Flutter code built for the browser, so every feature exists on phone, desktop and web, and all of them share one Supabase project.
+
+* Run in Chrome: `flutter run -d chrome --dart-define-from-file=env/dev.json`
+* Build for hosting: `flutter build web --dart-define-from-file=env/dev.json`, then upload `build/web/` to any static host (Firebase Hosting, Netlify, Vercel, GitHub Pages).
+* In the browser the local database is SQLite compiled to WebAssembly and stored in IndexedDB (`web/sqlite3.wasm`, `web/sqflite_sw.js`, regenerated with `dart run sqflite_common_ffi_web:setup`). Pictures are uploaded straight to Supabase Storage.
+* Wide screens get a side navigation rail and a centred content column; phones keep the bottom bar.
+* Live updates: the app and the website subscribe to Supabase Realtime, so a change made on one device is pulled by the others within seconds (the realtime section of `supabase/schema.sql` must have been run).
+* After deploying, set **Authentication → URL Configuration → Site URL** in Supabase to the website address so password-reset links open it.
+
 ## Architecture
 
 ```

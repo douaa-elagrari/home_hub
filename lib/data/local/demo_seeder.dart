@@ -1,7 +1,7 @@
 import 'dart:convert';
 
 import 'package:flutter/foundation.dart';
-import 'package:sqflite/sqflite.dart';
+import 'package:sqflite_common/utils/utils.dart' show firstIntValue;
 
 import '../../core/config/app_config.dart';
 import '../../core/security/password_hasher.dart';
@@ -64,7 +64,7 @@ class DemoSeeder {
 
   Future<void> seedIfEmpty() async {
     if (!AppConfig.seedDemoAccounts) return;
-    final count = Sqflite.firstIntValue(await _db.db.rawQuery('SELECT COUNT(*) FROM profiles')) ?? 0;
+    final count = firstIntValue(await _db.db.rawQuery('SELECT COUNT(*) FROM profiles')) ?? 0;
     if (count > 0) return;
 
     final now = DateTime.now().toUtc();

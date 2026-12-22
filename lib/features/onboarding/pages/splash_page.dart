@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../app/navigation.dart';
+import '../../../core/widgets/adaptive_shell.dart';
 import '../../auth/cubit/session_cubit.dart';
 import '../../settings/cubit/settings_cubit.dart';
 
@@ -29,7 +30,10 @@ class _SplashPageState extends State<SplashPage> {
     if (user != null) {
       context.goTo(AppRoutes.homeFor(user));
     } else {
-      context.goTo(onboardingDone ? AppRoutes.welcome : AppRoutes.onboarding);
+      // Phone-style slides are skipped on wide screens: the welcome page is
+      // a full landing page there.
+      final wide = MediaQuery.sizeOf(context).width >= kWideLayout;
+      context.goTo(onboardingDone || wide ? AppRoutes.welcome : AppRoutes.onboarding);
     }
   }
 

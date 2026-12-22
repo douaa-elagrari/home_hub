@@ -91,6 +91,8 @@ T = {
 'errorRoleNotAllowed': ("Your account type can't do this.", "Votre type de compte ne permet pas cette action.", "نوع حسابك لا يسمح بهذا الإجراء."),
 'errorItemUnavailable': ("This listing is no longer available.", "Cette annonce n'est plus disponible.", "هذا الإعلان لم يعد متاحًا."),
 'errorQuantity': ("Quantity must be between 1 and 999.", "La quantité doit être entre 1 et 999.", "يجب أن تكون الكمية بين 1 و 999."),
+'errorUseEmailFirstTime': ("First sign-in on this device: please use your e-mail address.", "Première connexion sur cet appareil : utilisez votre adresse e-mail.", "أول تسجيل دخول على هذا الجهاز: استخدم بريدك الإلكتروني."),
+'errorProfileMissing': ("This account has no HomeHub profile on the server yet. Sign in once on the device where you created it.", "Ce compte n'a pas encore de profil HomeHub sur le serveur. Connectez-vous une fois sur l'appareil où vous l'avez créé.", "هذا الحساب ليس له ملف HomeHub على الخادم بعد. سجّل الدخول مرة على الجهاز الذي أنشأته عليه."),
 'errorOwnItem': ("You can't order your own listing.", "Vous ne pouvez pas commander votre propre annonce.", "لا يمكنك طلب إعلانك الخاص."),
 'errorPasswordLength': ("At least 8 characters.", "Au moins 8 caractères.", "8 أحرف على الأقل."),
 'errorPasswordMatch': ("Passwords do not match.", "Les mots de passe ne correspondent pas.", "كلمتا المرور غير متطابقتين."),
