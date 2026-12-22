@@ -9,7 +9,7 @@ import '../../../data/models/review.dart';
 import '../../../data/repositories/review_repository.dart';
 
 class ReviewsState extends Equatable {
-  const ReviewsState({this.reviews = const [], this.summary = RatingSummary.empty, this.loading = true, this.submitting = false, this.message, this.isError = false});
+  const ReviewsState({this.reviews = const [], this.summary = RatingSummary.empty, this.loading = true, this.submitting = false, this.message, this.isError = false, this.formError});
 
   final List<Review> reviews;
   final RatingSummary summary;
@@ -18,6 +18,10 @@ class ReviewsState extends Equatable {
   final String? message;
   final bool isError;
 
+  /// Validation/submit error shown inside the review form (not as a snack,
+  /// which the bottom sheet would cover).
+  final String? formError;
+
   Review? mine(String userId) {
     for (final r in reviews) {
       if (r.ownerId == userId) return r;
@@ -25,7 +29,7 @@ class ReviewsState extends Equatable {
     return null;
   }
 
-  ReviewsState copyWith({List<Review>? reviews, RatingSummary? summary, bool? loading, bool? submitting, String? message, bool isError = false}) =>
+  ReviewsState copyWith({List<Review>? reviews, RatingSummary? summary, bool? loading, bool? submitting, String? message, bool isError = false, String? formError}) =>
       ReviewsState(
         reviews: reviews ?? this.reviews,
         summary: summary ?? this.summary,
@@ -33,10 +37,11 @@ class ReviewsState extends Equatable {
         submitting: submitting ?? this.submitting,
         message: message,
         isError: isError,
+        formError: formError,
       );
 
   @override
-  List<Object?> get props => [reviews, summary.average, summary.count, loading, submitting, message, isError];
+  List<Object?> get props => [reviews, summary.average, summary.count, loading, submitting, message, isError, formError];
 }
 
 class ReviewsCubit extends Cubit<ReviewsState> {
@@ -59,11 +64,11 @@ class ReviewsCubit extends Cubit<ReviewsState> {
   Future<bool> submit(double rating, String comment) async {
     final text = Sanitizer.text(comment, maxLength: 500);
     if (rating < 1) {
-      emit(state.copyWith(message: 'errorRating', isError: true));
+      emit(state.copyWith(formError: 'errorRating'));
       return false;
     }
     if (text.length < 5) {
-      emit(state.copyWith(message: 'errorCommentShort', isError: true));
+      emit(state.copyWith(formError: 'errorCommentShort'));
       return false;
     }
     emit(state.copyWith(submitting: true));
@@ -72,9 +77,13 @@ class ReviewsCubit extends Cubit<ReviewsState> {
       emit(state.copyWith(submitting: false, message: 'reviewSaved'));
       return true;
     } on AppException catch (e) {
-      emit(state.copyWith(submitting: false, message: e.message, isError: true));
+      emit(state.copyWith(submitting: false, formError: e.message));
       return false;
     }
+  }
+
+  void clearFormError() {
+    if (state.formError != null) emit(state.copyWith());
   }
 
   Future<void> delete(String id) async {

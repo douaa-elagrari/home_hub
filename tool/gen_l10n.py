@@ -277,6 +277,15 @@ T = {
 'noOrdersHint': ('Book a professional or buy a product to see it here.', 'Réservez un pro ou achetez un produit pour le voir ici.', 'احجز محترفًا أو اشترِ منتجًا ليظهر هنا.'),
 'noRequestsHint': ('New client requests will appear here.', 'Les nouvelles demandes des clients apparaîtront ici.', 'ستظهر طلبات العملاء الجديدة هنا.'),
 'statDone': ('Done', 'Terminées', 'منجزة'),
+'reviewPrompt': ('How was your experience? Your review helps other clients.', "Comment s'est passée votre expérience ? Votre avis aide les autres clients.", 'كيف كانت تجربتك؟ تقييمك يساعد العملاء الآخرين.'),
+'reviewHint': ('Quality of work, punctuality, communication…', 'Qualité du travail, ponctualité, communication…', 'جودة العمل، الالتزام بالمواعيد، التواصل…'),
+'reviewMinChars': ('At least {n} characters', 'Au moins {n} caractères', '{n} أحرف على الأقل'),
+'tapToRate': ('Tap a star to rate', 'Touchez une étoile pour noter', 'اضغط على نجمة للتقييم'),
+'rating1': ('Very bad', 'Très mauvais', 'سيئ جدًا'),
+'rating2': ('Bad', 'Mauvais', 'سيئ'),
+'rating3': ('Okay', 'Correct', 'مقبول'),
+'rating4': ('Good', 'Bien', 'جيد'),
+'rating5': ('Excellent', 'Excellent', 'ممتاز'),
 }
 out = sys.argv[1]
 for i, (lang, name) in enumerate([('en','stringsEn'),('fr','stringsFr'),('ar','stringsAr')]):
